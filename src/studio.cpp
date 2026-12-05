@@ -31,6 +31,7 @@ constexpr int SAVE_TAG = -7;
 constexpr int EXPORT_TAG = -8;
 constexpr int MODE_TAG = -9;
 constexpr int PREVIEW_TAG = -10;
+constexpr float STUDIO_POSITION_NUDGE = 70.f;
 constexpr int LEVEL_TAG_BASE = 1000;
 constexpr std::size_t LEVELS_PER_PAGE = 3;
 constexpr std::array<std::string_view, 14> FANGAME_TEMPLATE_FILES{
@@ -211,9 +212,9 @@ bool LevelStudio::init() {
     if (!m_scrollLayer) return false;
     m_scrollLayer->setStealingTouches(false);
     m_scrollLayer->setContentLayerSize({m_contentWidth, m_contentHeight});
-    m_scrollLayer->scrollToFromTop(220.f * uiScale);
+    m_scrollLayer->scrollToFromTop(220.f * uiScale + STUDIO_POSITION_NUDGE);
     m_scrollLayer->m_contentLayer->setPositionX(
-        m_scrollLayer->m_contentLayer->getPositionX() + m_contentWidth * 0.60f
+        m_scrollLayer->m_contentLayer->getPositionX() + STUDIO_POSITION_NUDGE
     );
     this->addChild(m_scrollLayer);
 
