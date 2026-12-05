@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <string>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 
 using namespace geode::prelude;
@@ -32,6 +33,16 @@ constexpr std::array<std::string_view, 11> DIFFICULTIES{
     "Auto", "Easy", "Normal", "Hard", "Harder", "Insane",
     "Easy Demon", "Medium Demon", "Hard Demon", "Insane Demon", "Extreme Demon"
 };
+
+template <class Error>
+std::string errorText(Error const& error) {
+    if constexpr (requires { error.toString(); }) {
+        return error.toString();
+    }
+    else {
+        return std::string(error);
+    }
+}
 
 CCMenuItemSpriteExtra* makeItem(
     std::string const& text,
@@ -230,12 +241,12 @@ bool LevelStudio::loadProject() {
     auto const assetsDirectory = m_projectDirectory / "assets";
     auto createLevels = utils::file::createDirectoryAll(levelsDirectory);
     if (!createLevels) {
-        this->setStatus("Could not create the Studio levels folder: " + createLevels.unwrapErr());
+        this->setStatus("Could not create the Studio levels folder: " + errorText(createLevels.unwrapErr()));
         return false;
     }
     auto createAssets = utils::file::createDirectoryAll(assetsDirectory);
     if (!createAssets) {
-        this->setStatus("Could not create the Studio assets folder: " + createAssets.unwrapErr());
+        this->setStatus("Could not create the Studio assets folder: " + errorText(createAssets.unwrapErr()));
         return false;
     }
 
@@ -251,7 +262,7 @@ bool LevelStudio::loadProject() {
 
     auto json = utils::file::readJson(settingsPath);
     if (!json) {
-        this->setStatus("Could not read Studio settings: " + json.unwrapErr());
+        this->setStatus("Could not read Studio settings: " + errorText(json.unwrapErr()));
         return false;
     }
     if (!json.unwrap().isObject()) {
@@ -372,7 +383,7 @@ bool LevelStudio::saveProject() {
         settings.dump()
     );
     if (!written) {
-        this->setStatus("Could not save Studio settings: " + written.unwrapErr());
+        this->setStatus("Could not save Studio settings: " + errorText(written.unwrapErr()));
         return false;
     }
     this->setStatus("Project settings saved.");
@@ -392,7 +403,7 @@ void LevelStudio::importLevels() {
         utils::file::pickMany(std::move(options)),
         [this](utils::file::PickManyResult result) {
             if (!result) {
-                this->setStatus("Could not select level files: " + result.unwrapErr());
+                this->setStatus("Could not select level files: " + errorText(result.unwrapErr()));
                 this->release();
                 return;
             }
@@ -424,18 +435,18 @@ void LevelStudio::importLevels() {
                 auto const target = levelsDirectory / fileName;
                 auto bytes = utils::file::readBinary(source);
                 if (!bytes) {
-                    lastError = "Could not read " + fileName + ": " + bytes.unwrapErr();
+                    lastError = "Could not read " + fileName + ": " + errorText(bytes.unwrapErr());
                     continue;
                 }
                 auto write = utils::file::writeBinarySafe(target, bytes.unwrap());
                 if (!write) {
-                    lastError = "Could not import " + fileName + ": " + write.unwrapErr();
+                    lastError = "Could not import " + fileName + ": " + errorText(write.unwrapErr());
                     continue;
                 }
 
                 auto parsedLevel = loadGdlvl(target);
                 if (!parsedLevel) {
-                    lastError = "Could not parse " + fileName + ": " + parsedLevel.unwrapErr();
+                    lastError = "Could not parse " + fileName + ": " + errorText(parsedLevel.unwrapErr());
                     continue;
                 }
 
@@ -486,7 +497,7 @@ void LevelStudio::pickImage(bool icon) {
         utils::file::pick(utils::file::PickMode::OpenFile, std::move(options)),
         [this, icon](utils::file::PickResult result) {
             if (!result) {
-                this->setStatus("Could not select PNG: " + result.unwrapErr());
+                this->setStatus("Could not select PNG: " + errorText(result.unwrapErr()));
                 this->release();
                 return;
             }
@@ -508,7 +519,7 @@ void LevelStudio::pickImage(bool icon) {
 
             auto bytes = utils::file::readBinary(*picked);
             if (!bytes) {
-                this->setStatus("Could not read image: " + bytes.unwrapErr());
+                this->setStatus("Could not read image: " + errorText(bytes.unwrapErr()));
                 this->release();
                 return;
             }
@@ -518,7 +529,7 @@ void LevelStudio::pickImage(bool icon) {
                 bytes.unwrap()
             );
             if (!write) {
-                this->setStatus("Could not copy image: " + write.unwrapErr());
+                this->setStatus("Could not copy image: " + errorText(write.unwrapErr()));
                 this->release();
                 return;
             }
@@ -553,13 +564,13 @@ void LevelStudio::exportProject() {
     auto const exportDirectory = Mod::get()->getSaveDir() / "exports";
     auto createExportDirectory = utils::file::createDirectoryAll(exportDirectory);
     if (!createExportDirectory) {
-        this->setStatus("Could not create export folder: " + createExportDirectory.unwrapErr());
+        this->setStatus("Could not create export folder: " + errorText(createExportDirectory.unwrapErr()));
         return;
     }
     auto const archivePath = exportDirectory / (m_project.modId + ".zip");
     auto archive = utils::file::Zip::create(archivePath);
     if (!archive) {
-        this->setStatus("Could not create project archive: " + archive.unwrapErr());
+        this->setStatus("Could not create project archive: " + errorText(archive.unwrapErr()));
         return;
     }
 
@@ -584,12 +595,12 @@ void LevelStudio::exportProject() {
 
     auto result = add("mod.json", modJson.dump());
     if (!result) {
-        this->setStatus("Could not add mod metadata to archive: " + result.unwrapErr());
+        this->setStatus("Could not add mod metadata to archive: " + errorText(result.unwrapErr()));
         return;
     }
     result = add("project.json", projectToJson(m_project).dump());
     if (!result) {
-        this->setStatus("Could not add project settings to archive: " + result.unwrapErr());
+        this->setStatus("Could not add project settings to archive: " + errorText(result.unwrapErr()));
         return;
     }
     result = add(
@@ -602,30 +613,30 @@ void LevelStudio::exportProject() {
         "compiled mod package.\n"
     );
     if (!result) {
-        this->setStatus("Could not add project readme to archive: " + result.unwrapErr());
+        this->setStatus("Could not add project readme to archive: " + errorText(result.unwrapErr()));
         return;
     }
 
     auto iconBytes = utils::file::readBinary(iconPath);
     if (!iconBytes) {
-        this->setStatus("Could not read icon PNG: " + iconBytes.unwrapErr());
+        this->setStatus("Could not read icon PNG: " + errorText(iconBytes.unwrapErr()));
         return;
     }
     result = archive.unwrap().add("icon.png", iconBytes.unwrap());
     if (!result) {
-        this->setStatus("Could not add icon PNG to archive: " + result.unwrapErr());
+        this->setStatus("Could not add icon PNG to archive: " + errorText(result.unwrapErr()));
         return;
     }
 
     if (!m_project.logoFile.empty()) {
         auto logoBytes = utils::file::readBinary(m_projectDirectory / m_project.logoFile);
         if (!logoBytes) {
-            this->setStatus("Could not read logo PNG: " + logoBytes.unwrapErr());
+            this->setStatus("Could not read logo PNG: " + errorText(logoBytes.unwrapErr()));
             return;
         }
         result = archive.unwrap().add("logo.png", logoBytes.unwrap());
         if (!result) {
-            this->setStatus("Could not add logo PNG to archive: " + result.unwrapErr());
+            this->setStatus("Could not add logo PNG to archive: " + errorText(result.unwrapErr()));
             return;
         }
     }
@@ -634,13 +645,13 @@ void LevelStudio::exportProject() {
         auto const source = m_projectDirectory / "levels" / level.fileName;
         auto levelBytes = utils::file::readBinary(source);
         if (!levelBytes) {
-            this->setStatus("Could not read level " + level.fileName + ": " + levelBytes.unwrapErr());
+            this->setStatus("Could not read level " + level.fileName + ": " + errorText(levelBytes.unwrapErr()));
             return;
         }
         auto const archiveEntry = asp::fs::Path("levels") / level.fileName;
         result = archive.unwrap().add(archiveEntry, levelBytes.unwrap());
         if (!result) {
-            this->setStatus("Could not add level to archive: " + result.unwrapErr());
+            this->setStatus("Could not add level to archive: " + errorText(result.unwrapErr()));
             return;
         }
     }
