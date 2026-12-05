@@ -1,0 +1,14 @@
+{
+  "geode": "v6.1.0",
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091",
+    "mac": "2.2091",
+    "ios": "2.2091"
+  },
+  "id": "dorsz215.fancod-api",
+  "name": "FanCod API",
+  "version": "0.1.0",
+  "developer": "dorsz215",
+  "description": "A Geode toolkit for building Geometry Dash fan-game experiences."
+}
