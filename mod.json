@@ -8,7 +8,7 @@
   },
   "id": "dorsz215.fancod-api",
   "name": "FanCod API",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "developer": "dorsz215",
   "description": "A Geode toolkit for building Geometry Dash fan-game experiences.",
   "settings": {

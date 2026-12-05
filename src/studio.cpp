@@ -162,7 +162,7 @@ bool LevelStudio::init() {
     auto const uiScale = std::clamp(winSize.height / 640.f, 0.75f, 1.f);
     m_uiScale = uiScale;
     m_contentWidth = winSize.width - 72.f;
-    m_contentHeight = 540.f * uiScale;
+    m_contentHeight = 760.f * uiScale;
     auto background = cocos2d::CCLayerColor::create({16, 23, 39, 255});
     if (background) this->addChild(background, -2);
     auto panel = cocos2d::CCLayerColor::create(
@@ -210,16 +210,16 @@ bool LevelStudio::init() {
     });
     if (!m_scrollLayer) return false;
     m_scrollLayer->setStealingTouches(false);
-    m_scrollLayer->m_contentLayer->setContentSize({m_contentWidth, m_contentHeight});
+    m_scrollLayer->setContentLayerSize({m_contentWidth, m_contentHeight});
     m_scrollLayer->scrollToTop();
     this->addChild(m_scrollLayer);
 
-    const auto halfWidth = m_contentWidth * 0.42f;
-    m_nameInput = geode::TextInput::create(halfWidth, "Project name");
-    m_modIdInput = geode::TextInput::create(halfWidth, "example.my-fan-game");
-    m_developerInput = geode::TextInput::create(m_contentWidth * 0.84f, "Developer");
-    m_mapNameInput = geode::TextInput::create(halfWidth, "Map name");
-    m_pageCountInput = geode::TextInput::create(halfWidth, "Page count");
+    const auto inputWidth = m_contentWidth * 0.84f;
+    m_nameInput = geode::TextInput::create(inputWidth, "Project name");
+    m_modIdInput = geode::TextInput::create(inputWidth, "example.my-fan-game");
+    m_developerInput = geode::TextInput::create(inputWidth, "Developer");
+    m_mapNameInput = geode::TextInput::create(inputWidth, "Map name");
+    m_pageCountInput = geode::TextInput::create(inputWidth, "Page count");
     if (!m_nameInput || !m_modIdInput || !m_developerInput ||
         !m_mapNameInput || !m_pageCountInput) {
         return false;
@@ -242,15 +242,17 @@ bool LevelStudio::init() {
         m_mapNameInput,
         m_pageCountInput,
     }) {
-        input->setFontScale(0.60f);
-        input->setPlaceholderScale(0.60f);
+        input->setScale(0.82f);
+        input->setFontScale(0.44f);
+        input->setPlaceholderScale(0.44f);
+        if (auto caption = input->getCaptionLabel()) caption->setScale(0.70f);
     }
 
-    m_nameInput->setPosition({m_contentWidth * 0.25f, m_contentHeight - 42.f * uiScale});
-    m_modIdInput->setPosition({m_contentWidth * 0.75f, m_contentHeight - 42.f * uiScale});
-    m_developerInput->setPosition({m_contentWidth / 2.f, m_contentHeight - 96.f * uiScale});
-    m_mapNameInput->setPosition({m_contentWidth * 0.25f, m_contentHeight - 150.f * uiScale});
-    m_pageCountInput->setPosition({m_contentWidth * 0.75f, m_contentHeight - 150.f * uiScale});
+    m_nameInput->setPosition({m_contentWidth / 2.f, m_contentHeight - 52.f * uiScale});
+    m_modIdInput->setPosition({m_contentWidth / 2.f, m_contentHeight - 126.f * uiScale});
+    m_developerInput->setPosition({m_contentWidth / 2.f, m_contentHeight - 200.f * uiScale});
+    m_mapNameInput->setPosition({m_contentWidth / 2.f, m_contentHeight - 274.f * uiScale});
+    m_pageCountInput->setPosition({m_contentWidth / 2.f, m_contentHeight - 348.f * uiScale});
     m_scrollLayer->m_contentLayer->addChild(m_nameInput);
     m_scrollLayer->m_contentLayer->addChild(m_modIdInput);
     m_scrollLayer->m_contentLayer->addChild(m_developerInput);
@@ -264,7 +266,7 @@ bool LevelStudio::init() {
     if (section) {
         section->setScale(0.27f * uiScale);
         section->setAnchorPoint({0.f, 0.5f});
-        section->setPosition({12.f, m_contentHeight - 286.f * uiScale});
+        section->setPosition({12.f, m_contentHeight - 520.f * uiScale});
         m_scrollLayer->m_contentLayer->addChild(section);
     }
 
@@ -307,12 +309,12 @@ void LevelStudio::buildActionButtons() {
         m_actionMenu->addChild(item);
     };
 
-    addButton("Icon PNG", PICK_ICON_TAG, 0.17f, m_contentHeight - 202.f * m_uiScale);
-    addButton("Logo PNG", PICK_LOGO_TAG, 0.50f, m_contentHeight - 202.f * m_uiScale);
-    addButton("Import levels", IMPORT_LEVELS_TAG, 0.83f, m_contentHeight - 202.f * m_uiScale);
+    addButton("Icon PNG", PICK_ICON_TAG, 0.17f, m_contentHeight - 424.f * m_uiScale);
+    addButton("Logo PNG", PICK_LOGO_TAG, 0.50f, m_contentHeight - 424.f * m_uiScale);
+    addButton("Import levels", IMPORT_LEVELS_TAG, 0.83f, m_contentHeight - 424.f * m_uiScale);
     addButton(m_project.worldLevels ? "World Levels" : "Main Levels", MODE_TAG, 0.30f,
-        m_contentHeight - 246.f * m_uiScale);
-    addButton("Preview", PREVIEW_TAG, 0.70f, m_contentHeight - 246.f * m_uiScale);
+        m_contentHeight - 476.f * m_uiScale);
+    addButton("Preview", PREVIEW_TAG, 0.70f, m_contentHeight - 476.f * m_uiScale);
 }
 
 asp::fs::Path LevelStudio::projectDirectory() const {
@@ -860,8 +862,8 @@ void LevelStudio::buildLevelRows() {
     auto const end = std::min(begin + LEVELS_PER_PAGE, m_project.levels.size());
     for (auto index = begin; index < end; ++index) {
         auto const row = index - begin;
-        auto const y = m_contentHeight - 330.f * m_uiScale -
-            static_cast<float>(row) * 30.f * m_uiScale;
+        auto const y = m_contentHeight - 560.f * m_uiScale -
+            static_cast<float>(row) * 34.f * m_uiScale;
         auto name = cocos2d::CCLabelBMFont::create(
             safeDisplayName(m_project.levels[index].name).c_str(),
             "bigFont.fnt"
@@ -906,7 +908,7 @@ void LevelStudio::buildLevelRows() {
         }
     }
 
-    auto const footerY = 44.f * m_uiScale;
+    auto const footerY = 34.f * m_uiScale;
     auto previous = makeItem("< Levels", this, menu_selector(LevelStudio::onButton), 0.21f * m_uiScale);
     if (previous && m_listPage > 0) {
         previous->setTag(PREVIOUS_TAG);
