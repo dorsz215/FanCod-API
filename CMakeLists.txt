@@ -4,7 +4,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
-project(FanCodAPI VERSION 0.4.4 LANGUAGES CXX)
+project(FanCodAPI VERSION 0.4.5 LANGUAGES CXX)
 
 add_library(fancod_gdlvl_core STATIC src/gdlvl.cpp)
 target_include_directories(fancod_gdlvl_core PUBLIC include)

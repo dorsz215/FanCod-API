@@ -203,18 +203,18 @@ bool LevelStudio::init() {
         this->addChild(menu);
     }
 
-    m_scrollLayer = geode::ScrollLayer::create({
-        36.f,
-        72.f,
-        m_contentWidth,
-        winSize.height - 142.f,
-    });
+    auto const scrollHeight = winSize.height - 142.f;
+    m_scrollLayer = geode::ScrollLayer::create({m_contentWidth, scrollHeight});
     if (!m_scrollLayer) return false;
+    m_scrollLayer->setPosition({
+        36.f + m_contentWidth / 2.f,
+        72.f + scrollHeight / 2.f,
+    });
     m_scrollLayer->setStealingTouches(false);
     m_scrollLayer->setContentLayerSize({m_contentWidth, m_contentHeight});
-    m_scrollLayer->scrollToFromTop(220.f * uiScale + STUDIO_POSITION_NUDGE);
+    m_scrollLayer->scrollToFromTop(220.f * uiScale + 30.f);
     m_scrollLayer->m_contentLayer->setPositionX(
-        m_scrollLayer->m_contentLayer->getPositionX() + STUDIO_POSITION_NUDGE
+        STUDIO_POSITION_NUDGE - m_contentWidth / 2.f
     );
     this->addChild(m_scrollLayer);
 
