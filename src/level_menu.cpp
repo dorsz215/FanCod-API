@@ -20,7 +20,7 @@ constexpr int BACK_TAG = -1;
 constexpr int PREVIOUS_TAG = -2;
 constexpr int NEXT_TAG = -3;
 
-cocos2d::CCMenuItemLabel* makeItem(
+CCMenuItemSpriteExtra* makeItem(
     std::string const& title,
     cocos2d::CCObject* target,
     cocos2d::SEL_MenuHandler callback,
