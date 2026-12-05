@@ -28,6 +28,7 @@ constexpr int PREVIOUS_TAG = -5;
 constexpr int NEXT_TAG = -6;
 constexpr int SAVE_TAG = -7;
 constexpr int EXPORT_TAG = -8;
+constexpr int MODE_TAG = -9;
 constexpr int LEVEL_TAG_BASE = 1000;
 constexpr std::size_t LEVELS_PER_PAGE = 3;
 constexpr std::array<std::string_view, 11> DIFFICULTIES{
@@ -55,6 +56,22 @@ CCMenuItemSpriteExtra* makeItem(
     if (!label) return nullptr;
     label->setScale(scale);
     return CCMenuItemSpriteExtra::create(label, target, callback);
+}
+
+CCMenuItemSpriteExtra* makeActionItem(
+    std::string const& text,
+    cocos2d::CCObject* target,
+    cocos2d::SEL_MenuHandler callback,
+    float scale = 0.65f
+) {
+    auto sprite = ButtonSprite::create(
+        text.c_str(),
+        "bigFont.fnt",
+        "GJ_button_01.png",
+        scale
+    );
+    if (!sprite) return nullptr;
+    return CCMenuItemSpriteExtra::create(sprite, target, callback);
 }
 
 bool validModId(std::string_view id) {
@@ -93,12 +110,13 @@ matjson::Value projectToJson(StudioProject const& project) {
         }));
     }
     return matjson::makeObject({
-        {"format", 1},
+        {"format", 2},
         {"name", project.name},
         {"modId", project.modId},
         {"developer", project.developer},
         {"mapName", project.mapName},
         {"pageCount", project.pageCount},
+        {"worldLevels", project.worldLevels},
         {"icon", project.iconFile},
         {"logo", project.logoFile},
         {"levels", std::move(levels)},
@@ -123,30 +141,50 @@ bool LevelStudio::init() {
     if (!CCLayer::init()) return false;
 
     auto const winSize = CCDirector::sharedDirector()->getWinSize();
+    auto const uiScale = std::clamp(winSize.height / 576.f, 1.f, 1.65f);
     auto background = cocos2d::CCLayerColor::create({16, 23, 39, 255});
-    if (background) this->addChild(background, -1);
+    if (background) this->addChild(background, -2);
+    auto panel = cocos2d::CCLayerColor::create(
+        {126, 67, 43, 245},
+        winSize.width - 44.f,
+        winSize.height - 44.f
+    );
+    if (panel) {
+        panel->setPosition({22.f, 22.f});
+        this->addChild(panel, -1);
+    }
+    auto contentPanel = cocos2d::CCLayerColor::create(
+        {65, 38, 29, 255},
+        winSize.width - 72.f,
+        winSize.height - 142.f
+    );
+    if (contentPanel) {
+        contentPanel->setPosition({36.f, 72.f});
+        this->addChild(contentPanel, -1);
+    }
 
     auto title = cocos2d::CCLabelBMFont::create("FanCod Studio", "bigFont.fnt");
     if (title) {
-        title->setScale(0.55f);
-        title->setPosition({winSize.width / 2.f, winSize.height - 22.f});
+        title->setScale(0.58f * uiScale);
+        title->setColor({255, 206, 61});
+        title->setPosition({winSize.width / 2.f, winSize.height - 29.f * uiScale});
         this->addChild(title);
     }
 
     auto menu = cocos2d::CCMenu::create();
-    auto back = makeItem("Back", this, menu_selector(LevelStudio::onButton));
+    auto back = makeActionItem("Back", this, menu_selector(LevelStudio::onButton), 0.52f);
     if (menu && back) {
         back->setTag(BACK_TAG);
-        back->setPosition({winSize.width - 34.f, winSize.height - 22.f});
+        back->setPosition({winSize.width - 62.f, winSize.height - 29.f * uiScale});
         menu->addChild(back);
         menu->setPosition({0.f, 0.f});
         this->addChild(menu);
     }
 
-    const auto halfWidth = winSize.width * 0.43f;
+    const auto halfWidth = winSize.width * 0.42f;
     m_nameInput = geode::TextInput::create(halfWidth, "Project name");
     m_modIdInput = geode::TextInput::create(halfWidth, "example.my-fan-game");
-    m_developerInput = geode::TextInput::create(winSize.width * 0.86f, "Developer");
+    m_developerInput = geode::TextInput::create(winSize.width * 0.84f, "Developer");
     m_mapNameInput = geode::TextInput::create(halfWidth, "Map name");
     m_pageCountInput = geode::TextInput::create(halfWidth, "Page count");
     if (!m_nameInput || !m_modIdInput || !m_developerInput ||
@@ -164,58 +202,44 @@ bool LevelStudio::init() {
     m_pageCountInput->setCommonFilter(geode::CommonFilter::Uint);
     m_pageCountInput->setMaxCharCount(2);
     m_pageCountInput->setNumericMode(true);
+    for (auto input : {
+        m_nameInput,
+        m_modIdInput,
+        m_developerInput,
+        m_mapNameInput,
+        m_pageCountInput,
+    }) {
+        input->setFontScale(0.68f);
+        input->setPlaceholderScale(0.68f);
+    }
 
-    m_nameInput->setPosition({winSize.width * 0.27f, winSize.height - 58.f});
-    m_modIdInput->setPosition({winSize.width * 0.73f, winSize.height - 58.f});
-    m_developerInput->setPosition({winSize.width / 2.f, winSize.height - 92.f});
-    m_mapNameInput->setPosition({winSize.width * 0.27f, winSize.height - 126.f});
-    m_pageCountInput->setPosition({winSize.width * 0.73f, winSize.height - 126.f});
+    m_nameInput->setPosition({winSize.width * 0.27f, winSize.height - 76.f * uiScale});
+    m_modIdInput->setPosition({winSize.width * 0.73f, winSize.height - 76.f * uiScale});
+    m_developerInput->setPosition({winSize.width / 2.f, winSize.height - 145.f * uiScale});
+    m_mapNameInput->setPosition({winSize.width * 0.27f, winSize.height - 214.f * uiScale});
+    m_pageCountInput->setPosition({winSize.width * 0.73f, winSize.height - 214.f * uiScale});
     this->addChild(m_nameInput);
     this->addChild(m_modIdInput);
     this->addChild(m_developerInput);
     this->addChild(m_mapNameInput);
     this->addChild(m_pageCountInput);
 
-    auto actionMenu = cocos2d::CCMenu::create();
-    if (actionMenu) {
-        actionMenu->setPosition({0.f, 0.f});
-        auto icon = makeItem("Icon PNG", this, menu_selector(LevelStudio::onButton));
-        auto logo = makeItem("Logo PNG", this, menu_selector(LevelStudio::onButton));
-        auto import = makeItem("Import levels", this, menu_selector(LevelStudio::onButton));
-        if (icon) {
-            icon->setTag(PICK_ICON_TAG);
-            icon->setPosition({winSize.width * 0.19f, winSize.height - 159.f});
-            actionMenu->addChild(icon);
-        }
-        if (logo) {
-            logo->setTag(PICK_LOGO_TAG);
-            logo->setPosition({winSize.width * 0.50f, winSize.height - 159.f});
-            actionMenu->addChild(logo);
-        }
-        if (import) {
-            import->setTag(IMPORT_LEVELS_TAG);
-            import->setPosition({winSize.width * 0.81f, winSize.height - 159.f});
-            actionMenu->addChild(import);
-        }
-        this->addChild(actionMenu);
-    }
-
     auto section = cocos2d::CCLabelBMFont::create(
         "Levels: difficulty / stars / page",
         "bigFont.fnt"
     );
     if (section) {
-        section->setScale(0.32f);
+        section->setScale(0.3f * uiScale);
         section->setAnchorPoint({0.f, 0.5f});
-        section->setPosition({12.f, winSize.height - 188.f});
+        section->setPosition({42.f, winSize.height - 305.f * uiScale});
         this->addChild(section);
     }
 
     m_statusLabel = cocos2d::CCLabelBMFont::create("", "bigFont.fnt");
     if (m_statusLabel) {
-        m_statusLabel->setScale(0.27f);
+        m_statusLabel->setScale(0.24f * uiScale);
         m_statusLabel->setAnchorPoint({0.f, 0.5f});
-        m_statusLabel->setPosition({12.f, 38.f});
+        m_statusLabel->setPosition({42.f, 66.f * uiScale});
         this->addChild(m_statusLabel);
     }
 
@@ -229,8 +253,33 @@ bool LevelStudio::init() {
     m_mapNameInput->setString(m_project.mapName);
     m_pageCountInput->setString(std::to_string(m_project.pageCount));
 
+    this->buildActionButtons();
     this->buildLevelRows();
     return true;
+}
+
+void LevelStudio::buildActionButtons() {
+    if (m_actionMenu) m_actionMenu->removeFromParentAndCleanup(true);
+    m_actionMenu = cocos2d::CCMenu::create();
+    if (!m_actionMenu) return;
+
+    auto const winSize = CCDirector::sharedDirector()->getWinSize();
+    auto const uiScale = std::clamp(winSize.height / 576.f, 1.f, 1.65f);
+    m_actionMenu->setPosition({0.f, 0.f});
+
+    auto addButton = [&](std::string const& text, int tag, float x) {
+        auto item = makeActionItem(text, this, menu_selector(LevelStudio::onButton), 0.56f);
+        if (!item) return;
+        item->setTag(tag);
+        item->setPosition({winSize.width * x, winSize.height - 276.f * uiScale});
+        m_actionMenu->addChild(item);
+    };
+
+    addButton("Icon PNG", PICK_ICON_TAG, 0.13f);
+    addButton("Logo PNG", PICK_LOGO_TAG, 0.36f);
+    addButton("Import levels", IMPORT_LEVELS_TAG, 0.63f);
+    addButton(m_project.worldLevels ? "World Levels" : "Main Levels", MODE_TAG, 0.87f);
+    this->addChild(m_actionMenu);
 }
 
 asp::fs::Path LevelStudio::projectDirectory() const {
@@ -277,10 +326,12 @@ bool LevelStudio::loadProject() {
     auto developer = root.get<std::string>("developer");
     auto mapName = root.get<std::string>("mapName");
     auto pageCount = root.get<unsigned>("pageCount");
+    auto worldLevels = root.get<bool>("worldLevels");
     auto icon = root.get<std::string>("icon");
     auto logo = root.get<std::string>("logo");
     auto levels = root.get("levels");
-    if (!name || !modId || !developer || !mapName || !pageCount || !icon || !logo || !levels) {
+    if (!name || !modId || !developer || !mapName || !pageCount || !icon || !logo || !levels ||
+        (root.contains("worldLevels") && !worldLevels)) {
         this->setStatus("Studio settings are incomplete or have invalid field types.");
         return false;
     }
@@ -308,6 +359,7 @@ bool LevelStudio::loadProject() {
     m_project.developer = developer.unwrap();
     m_project.mapName = mapName.unwrap();
     m_project.pageCount = pageCount.unwrap();
+    m_project.worldLevels = worldLevels ? worldLevels.unwrap() : false;
     m_project.iconFile = icon.unwrap();
     m_project.logoFile = logo.unwrap();
     m_project.levels.clear();
@@ -605,6 +657,13 @@ void LevelStudio::exportProject() {
         {"version", "0.1.0"},
         {"developer", m_project.developer},
         {"description", "A Geometry Dash fan-game project created with FanCod Studio."},
+        {"settings", matjson::makeObject({
+            {"fancod-api-credit", matjson::makeObject({
+                {"type", "info"},
+                {"name", "Built with FanCod API"},
+                {"description", "This fan-game project was created with FanCod Studio and FanCod API."},
+            })},
+        })},
     });
 
     auto result = add("mod.json", modJson.dump());
@@ -621,8 +680,9 @@ void LevelStudio::exportProject() {
         "README.md",
         "# " + m_project.name +
         "\n\nFanCod Studio project bundle. `project.json` contains the map pages and "
-        "level settings; `.gdlvl` files are in `levels/`. The PNG icon and logo are "
+        "level settings and Main/World layout; `.gdlvl` files are in `levels/`. The PNG icon and logo are "
         "included in `assets/`; the icon is also `logo.png` for Geode metadata. "
+        "The generated mod metadata includes a Built with FanCod API settings credit. "
         "Build an installable `.geode` mod with the "
         "FanCod API source and Geode SDK 6.1.0; this archive is project data, not a "
         "compiled mod package.\n"
@@ -690,6 +750,7 @@ void LevelStudio::buildLevelRows() {
     if (!m_levelMenu) return;
 
     auto const winSize = CCDirector::sharedDirector()->getWinSize();
+    auto const uiScale = std::clamp(winSize.height / 576.f, 1.f, 1.65f);
     m_levelMenu->setPosition({0.f, 0.f});
     this->addChild(m_levelMenu);
 
@@ -697,7 +758,8 @@ void LevelStudio::buildLevelRows() {
     auto const end = std::min(begin + LEVELS_PER_PAGE, m_project.levels.size());
     for (auto index = begin; index < end; ++index) {
         auto const row = index - begin;
-        auto const y = winSize.height - 211.f - static_cast<float>(row) * 24.f;
+        auto const y = winSize.height - 355.f * uiScale -
+            static_cast<float>(row) * 31.f * uiScale;
         auto name = cocos2d::CCLabelBMFont::create(
             safeDisplayName(m_project.levels[index].name).c_str(),
             "bigFont.fnt"
@@ -721,17 +783,17 @@ void LevelStudio::buildLevelRows() {
             0.25f
         );
         if (name) {
-            name->setScale(0.29f);
-            name->setPosition({winSize.width * 0.19f, y});
+            name->setScale(0.27f * uiScale);
+            name->setPosition({winSize.width * 0.18f, y});
             this->addChild(name);
         }
         if (difficulty) {
-            difficulty->setPosition({winSize.width * 0.55f, y});
+            difficulty->setPosition({winSize.width * 0.57f, y});
             difficulty->setTag(LEVEL_TAG_BASE + static_cast<int>(index * 3));
             m_levelMenu->addChild(difficulty);
         }
         if (stars) {
-            stars->setPosition({winSize.width * 0.77f, y});
+            stars->setPosition({winSize.width * 0.78f, y});
             stars->setTag(LEVEL_TAG_BASE + static_cast<int>(index * 3 + 1));
             m_levelMenu->addChild(stars);
         }
@@ -745,26 +807,26 @@ void LevelStudio::buildLevelRows() {
     auto previous = makeItem("< Levels", this, menu_selector(LevelStudio::onButton));
     if (previous && m_listPage > 0) {
         previous->setTag(PREVIOUS_TAG);
-        previous->setPosition({winSize.width * 0.19f, 17.f});
+        previous->setPosition({winSize.width * 0.20f, 30.f * uiScale});
         m_levelMenu->addChild(previous);
     }
     auto next = makeItem("Levels >", this, menu_selector(LevelStudio::onButton));
     if (next && end < m_project.levels.size()) {
         next->setTag(NEXT_TAG);
-        next->setPosition({winSize.width * 0.42f, 17.f});
+        next->setPosition({winSize.width * 0.42f, 30.f * uiScale});
         m_levelMenu->addChild(next);
     }
 
-    auto save = makeItem("Save", this, menu_selector(LevelStudio::onButton));
+    auto save = makeActionItem("Save", this, menu_selector(LevelStudio::onButton), 0.55f);
     if (save) {
         save->setTag(SAVE_TAG);
-        save->setPosition({winSize.width * 0.67f, 17.f});
+        save->setPosition({winSize.width * 0.67f, 30.f * uiScale});
         m_levelMenu->addChild(save);
     }
-    auto exportItem = makeItem("Export", this, menu_selector(LevelStudio::onButton));
+    auto exportItem = makeActionItem("Export", this, menu_selector(LevelStudio::onButton), 0.55f);
     if (exportItem) {
         exportItem->setTag(EXPORT_TAG);
-        exportItem->setPosition({winSize.width * 0.87f, 17.f});
+        exportItem->setPosition({winSize.width * 0.87f, 30.f * uiScale});
         m_levelMenu->addChild(exportItem);
     }
 }
@@ -785,6 +847,13 @@ void LevelStudio::onButton(cocos2d::CCObject* sender) {
     }
     if (tag == IMPORT_LEVELS_TAG) {
         this->importLevels();
+        return;
+    }
+    if (tag == MODE_TAG) {
+        if (!this->captureFields()) return;
+        m_project.worldLevels = !m_project.worldLevels;
+        this->buildActionButtons();
+        this->saveProject();
         return;
     }
     if (tag == PREVIOUS_TAG) {

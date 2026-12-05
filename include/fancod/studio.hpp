@@ -25,6 +25,7 @@ struct StudioProject {
     std::string developer = "Your Name";
     std::string mapName = "Main Levels";
     unsigned pageCount = 1;
+    bool worldLevels = false;
     std::string iconFile;
     std::string logoFile;
     std::vector<ProjectLevel> levels;
@@ -56,6 +57,7 @@ private:
     geode::TextInput* m_mapNameInput = nullptr;
     geode::TextInput* m_pageCountInput = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
+    cocos2d::CCMenu* m_actionMenu = nullptr;
     cocos2d::CCMenu* m_levelMenu = nullptr;
     std::size_t m_listPage = 0;
 };

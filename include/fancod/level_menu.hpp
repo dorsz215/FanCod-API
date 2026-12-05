@@ -29,6 +29,8 @@ private:
     MenuTheme m_theme;
     std::vector<LevelEntry> m_levels;
     std::string m_loadError;
+    std::string m_mapName;
+    bool m_worldMode = false;
     cocos2d::CCMenu* m_entriesMenu = nullptr;
     std::size_t m_page = 0;
 };

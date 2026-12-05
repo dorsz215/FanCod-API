@@ -6,6 +6,7 @@
 #include <Geode/Geode.hpp>
 
 #include <algorithm>
+#include <filesystem>
 #include <string>
 #include <utility>
 #include <vector>
@@ -15,10 +16,34 @@ using namespace geode::prelude;
 namespace fancod::runtime {
 namespace {
 
-constexpr std::size_t LEVELS_PER_PAGE = 8;
+constexpr std::size_t MAIN_LEVELS_PER_PAGE = 8;
+constexpr std::size_t WORLD_LEVELS_PER_PAGE = 6;
 constexpr int BACK_TAG = -1;
 constexpr int PREVIOUS_TAG = -2;
 constexpr int NEXT_TAG = -3;
+
+std::size_t levelsPerPage(bool worldMode) {
+    return worldMode ? WORLD_LEVELS_PER_PAGE : MAIN_LEVELS_PER_PAGE;
+}
+
+template <class Error>
+std::string errorText(Error const& error) {
+    if constexpr (requires { error.toString(); }) {
+        return error.toString();
+    }
+    else {
+        return std::string(error);
+    }
+}
+
+std::string displayName(std::string value) {
+    constexpr std::size_t maxCharacters = 18;
+    if (value.size() > maxCharacters) {
+        value.resize(maxCharacters - 3);
+        value += "...";
+    }
+    return value;
+}
 
 CCMenuItemSpriteExtra* makeItem(
     std::string const& title,
@@ -31,6 +56,21 @@ CCMenuItemSpriteExtra* makeItem(
     label->setColor(color);
     label->setScale(0.45f);
     return CCMenuItemSpriteExtra::create(label, target, callback);
+}
+
+CCMenuItemSpriteExtra* makeWorldItem(
+    std::string const& title,
+    cocos2d::CCObject* target,
+    cocos2d::SEL_MenuHandler callback
+) {
+    auto sprite = ButtonSprite::create(
+        title.c_str(),
+        "bigFont.fnt",
+        "GJ_button_01.png",
+        0.48f
+    );
+    if (!sprite) return nullptr;
+    return CCMenuItemSpriteExtra::create(sprite, target, callback);
 }
 
 } // namespace
@@ -55,7 +95,42 @@ bool LevelMenu::init(MenuTheme theme) {
     if (background) this->addChild(background, -1);
 
     auto const winSize = cocos2d::CCDirector::sharedDirector()->getWinSize();
-    auto title = cocos2d::CCLabelBMFont::create("FanCod Levels", "bigFont.fnt");
+    auto const saveDirectory = Mod::get()->getSaveDir();
+    auto const studioDirectory = saveDirectory / "studio" / "current";
+    auto const projectPath = studioDirectory / "project.json";
+    auto levelsDirectory = saveDirectory / "levels";
+    std::error_code fileError;
+    if (std::filesystem::exists(projectPath.string(), fileError)) {
+        levelsDirectory = studioDirectory / "levels";
+        auto project = utils::file::readJson(projectPath);
+        if (!project) {
+            this->showError("Could not read Studio project settings: " + errorText(project.unwrapErr()));
+        }
+        else if (!project.unwrap().isObject()) {
+            this->showError("Studio project settings must contain a JSON object.");
+        }
+        else {
+            auto const& root = project.unwrap();
+            auto worldMode = root.get<bool>("worldLevels");
+            auto mapName = root.get<std::string>("mapName");
+            if ((root.contains("worldLevels") && !worldMode) ||
+                (root.contains("mapName") && !mapName)) {
+                this->showError("Studio project has an invalid level mode or map name.");
+            }
+            else {
+                m_worldMode = worldMode ? worldMode.unwrap() : false;
+                m_mapName = mapName ? mapName.unwrap() : std::string{};
+            }
+        }
+    }
+    else if (fileError) {
+        this->showError("Could not inspect Studio project settings: " + fileError.message());
+    }
+
+    auto titleText = m_mapName.empty()
+        ? std::string(m_worldMode ? "World Levels" : "Main Levels")
+        : m_mapName + (m_worldMode ? " - World" : "");
+    auto title = cocos2d::CCLabelBMFont::create(titleText.c_str(), "bigFont.fnt");
     if (title) {
         title->setColor(m_theme.accent);
         title->setPosition({winSize.width / 2.f, winSize.height - 38.f});
@@ -71,7 +146,6 @@ bool LevelMenu::init(MenuTheme theme) {
         this->addChild(backMenu);
     }
 
-    auto const levelsDirectory = Mod::get()->getSaveDir() / "levels";
     auto catalog = LevelCatalog::loadDirectory(levelsDirectory);
     if (!catalog) {
         this->showError(catalog.unwrapErr());
@@ -97,7 +171,7 @@ void LevelMenu::buildPage() {
 
     if (m_levels.empty()) {
         auto message = m_loadError.empty()
-            ? "Add .gdlvl files to the FanCod API save directory / levels"
+            ? "Import .gdlvl files in Studio or add them to the FanCod API save directory / levels"
             : m_loadError;
         auto label = cocos2d::CCLabelBMFont::create(message.c_str(), "bigFont.fnt");
         if (label) {
@@ -109,18 +183,39 @@ void LevelMenu::buildPage() {
         return;
     }
 
-    const auto begin = m_page * LEVELS_PER_PAGE;
-    const auto end = std::min(begin + LEVELS_PER_PAGE, m_levels.size());
+    auto const pageCapacity = levelsPerPage(m_worldMode);
+    const auto begin = m_page * pageCapacity;
+    const auto end = std::min(begin + pageCapacity, m_levels.size());
     for (auto index = begin; index < end; ++index) {
-        auto item = makeItem(
-            m_levels[index].level.name,
-            this,
-            menu_selector(LevelMenu::onItem),
-            m_theme.accent
-        );
+        auto const rowIndex = index - begin;
+        auto item = m_worldMode
+            ? makeWorldItem(
+                displayName(m_levels[index].level.name),
+                this,
+                menu_selector(LevelMenu::onItem)
+            )
+            : makeItem(
+                displayName(m_levels[index].level.name),
+                this,
+                menu_selector(LevelMenu::onItem),
+                m_theme.accent
+            );
         if (!item) continue;
         item->setTag(static_cast<int>(index));
-        item->setPosition({winSize.width / 2.f, winSize.height - 95.f - (index - begin) * 38.f});
+        if (m_worldMode) {
+            auto const column = rowIndex % 3;
+            auto const row = rowIndex / 3;
+            item->setPosition({
+                winSize.width * (0.20f + 0.30f * static_cast<float>(column)),
+                winSize.height - 150.f - 125.f * static_cast<float>(row),
+            });
+        }
+        else {
+            item->setPosition({
+                winSize.width / 2.f,
+                winSize.height - 95.f - static_cast<float>(rowIndex) * 38.f,
+            });
+        }
         m_entriesMenu->addChild(item);
     }
 
@@ -155,7 +250,7 @@ void LevelMenu::onItem(cocos2d::CCObject* sender) {
         return;
     }
     if (tag == NEXT_TAG) {
-        if ((m_page + 1) * LEVELS_PER_PAGE < m_levels.size()) ++m_page;
+        if ((m_page + 1) * levelsPerPage(m_worldMode) < m_levels.size()) ++m_page;
         this->buildPage();
         return;
     }

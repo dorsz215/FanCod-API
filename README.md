@@ -9,7 +9,7 @@ A Geode toolkit for building Geometry Dash fan-game experiences. The mod include
 - **Custom icons:** register named icon definitions with `runtime::IconRegistry` and load their sprites for a fan-game UI.
 - **Separate save profiles:** `runtime::ProfileStore::open("my-game")` stores JSON in a profile-specific folder under this mod's Geode save directory.
 - **Themed level menu:** open `runtime::LevelMenu::scene(theme)` with a custom background and accent color.
-- **FanCod Studio:** edit project name, Geode mod ID, developer, map name, and page count; import local `.gdlvl` files; cycle each level's difficulty, stars, and page; select icon/logo PNGs; and export a `.zip` project bundle.
+- **FanCod Studio:** edit project name, Geode mod ID, developer, map name, and page count; import local `.gdlvl` files; cycle each level's difficulty, stars, and page; select icon/logo PNGs; choose a Main Levels list or World Levels grid; and export a `.zip` project bundle.
 - **Build packaging:** the GitHub Actions workflow runs parser tests and builds `.geode` packages for Geode's supported desktop and mobile targets.
 
 The public headers are available through `#include <fancod/fancod.hpp>`. A few examples:
@@ -36,13 +36,13 @@ auto scene = fancod::runtime::LevelMenu::scene(theme);
 
 ## Using the mod
 
-The Geometry Dash main menu has **Levels** and **Studio** buttons. Studio saves its working project under this mod's save directory in `studio/current/`; imported levels and images are copied into that project so the source files can be moved safely afterward.
+The Geometry Dash main menu has separate **Levels** and **Studio** buttons. Studio saves its working project under this mod's save directory in `studio/current/`; imported levels and images are copied into that project so the source files can be moved safely afterward. Selecting a logo PNG replaces the main-menu logo while this mod is active. The Levels browser uses Studio-imported levels and displays that same set as either a standard list or a World-style grid; it does not fetch Geometry Dash World's online levels. The mod's Geode settings also show a **Built with FanCod API** credit.
 
-The **Export** button writes `exports/<mod-id>.zip` under the mod save directory. The archive contains a Geode `mod.json`, project metadata, map/page and level difficulty/star assignments, the selected icon/logo, and all imported `.gdlvl` files. This is a **project-data bundle**, not an installable `.geode` mod; compile a playable mod with the Geode SDK and FanCod API source.
+The **Export** button writes `exports/<mod-id>.zip` under the mod save directory. The archive contains a Geode `mod.json` with the FanCod API credit setting, project metadata, map/page and level difficulty/star assignments, the selected icon/logo, and all imported `.gdlvl` files. This is a **project-data bundle**, not an installable `.geode` mod; compile a playable mod with the Geode SDK and FanCod API source.
 
 ## Using the example level browser
 
-Put `.gdlvl` files in this mod's save directory under `levels/`:
+Studio-imported `.gdlvl` files appear in the Levels browser automatically. To use the legacy folder instead, put `.gdlvl` files in this mod's save directory under `levels/`:
 
 - Windows: `%LOCALAPPDATA%\GeometryDash\geode\save\mods\dorsz215.fancod-api\levels`
 - Other platforms: `geode::Mod::get()->getSaveDir() / "levels"`
