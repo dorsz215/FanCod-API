@@ -8,7 +8,7 @@
   },
   "id": "dorsz215.fancod-api",
   "name": "FanCod API",
-  "version": "0.1.0",
+  "version": "0.4.6",
   "developer": "dorsz215",
   "description": "C++ parser and Geode adapter for Geometry Dash .gdlvl levels."
 }
