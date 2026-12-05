@@ -32,6 +32,7 @@ constexpr int EXPORT_TAG = -8;
 constexpr int MODE_TAG = -9;
 constexpr int PREVIEW_TAG = -10;
 constexpr float STUDIO_POSITION_NUDGE = 70.f;
+constexpr float STUDIO_PANEL_CENTER_CORRECTION = 146.f;
 constexpr int LEVEL_TAG_BASE = 1000;
 constexpr std::size_t LEVELS_PER_PAGE = 3;
 constexpr std::array<std::string_view, 14> FANGAME_TEMPLATE_FILES{
@@ -214,7 +215,7 @@ bool LevelStudio::init() {
     m_scrollLayer->setContentLayerSize({m_contentWidth, m_contentHeight});
     m_scrollLayer->scrollToFromTop(220.f * uiScale + 30.f);
     m_scrollLayer->m_contentLayer->setPositionX(
-        STUDIO_POSITION_NUDGE - m_contentWidth / 2.f
+        STUDIO_POSITION_NUDGE + STUDIO_PANEL_CENTER_CORRECTION - m_contentWidth / 2.f
     );
     this->addChild(m_scrollLayer);
 
