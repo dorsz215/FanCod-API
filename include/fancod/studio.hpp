@@ -4,6 +4,7 @@
 
 #include <Geode/cocos/include/cocos2d.h>
 #include <Geode/ui/TextInput.hpp>
+#include <Geode/ui/ScrollLayer.hpp>
 #include <asp/fs/Path.hpp>
 
 #include <string>
@@ -58,8 +59,13 @@ private:
     geode::TextInput* m_mapNameInput = nullptr;
     geode::TextInput* m_pageCountInput = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
+    geode::ScrollLayer* m_scrollLayer = nullptr;
     cocos2d::CCMenu* m_actionMenu = nullptr;
     cocos2d::CCMenu* m_levelMenu = nullptr;
+    cocos2d::CCNode* m_levelRows = nullptr;
+    float m_uiScale = 1.f;
+    float m_contentWidth = 0.f;
+    float m_contentHeight = 0.f;
     std::size_t m_listPage = 0;
 };
 

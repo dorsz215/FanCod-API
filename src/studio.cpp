@@ -159,7 +159,10 @@ bool LevelStudio::init() {
     if (!CCLayer::init()) return false;
 
     auto const winSize = CCDirector::sharedDirector()->getWinSize();
-    auto const uiScale = std::clamp(winSize.height / 576.f, 1.f, 1.65f);
+    auto const uiScale = std::clamp(winSize.height / 640.f, 0.75f, 1.f);
+    m_uiScale = uiScale;
+    m_contentWidth = winSize.width - 72.f;
+    m_contentHeight = 540.f * uiScale;
     auto background = cocos2d::CCLayerColor::create({16, 23, 39, 255});
     if (background) this->addChild(background, -2);
     auto panel = cocos2d::CCLayerColor::create(
@@ -183,26 +186,38 @@ bool LevelStudio::init() {
 
     auto title = cocos2d::CCLabelBMFont::create("FanCod Studio", "bigFont.fnt");
     if (title) {
-        title->setScale(0.58f * uiScale);
+        title->setScale(0.52f * uiScale);
         title->setColor({255, 206, 61});
-        title->setPosition({winSize.width / 2.f, winSize.height - 29.f * uiScale});
+        title->setPosition({winSize.width / 2.f, winSize.height - 28.f * uiScale});
         this->addChild(title);
     }
 
     auto menu = cocos2d::CCMenu::create();
-    auto back = makeActionItem("Back", this, menu_selector(LevelStudio::onButton), 0.52f);
+    auto back = makeActionItem("Back", this, menu_selector(LevelStudio::onButton), 0.44f);
     if (menu && back) {
         back->setTag(BACK_TAG);
-        back->setPosition({winSize.width - 62.f, winSize.height - 29.f * uiScale});
+        back->setPosition({winSize.width - 57.f, winSize.height - 28.f * uiScale});
         menu->addChild(back);
         menu->setPosition({0.f, 0.f});
         this->addChild(menu);
     }
 
-    const auto halfWidth = winSize.width * 0.42f;
+    m_scrollLayer = geode::ScrollLayer::create({
+        36.f,
+        72.f,
+        m_contentWidth,
+        winSize.height - 142.f,
+    });
+    if (!m_scrollLayer) return false;
+    m_scrollLayer->setStealingTouches(false);
+    m_scrollLayer->m_contentLayer->setContentSize({m_contentWidth, m_contentHeight});
+    m_scrollLayer->scrollToTop();
+    this->addChild(m_scrollLayer);
+
+    const auto halfWidth = m_contentWidth * 0.42f;
     m_nameInput = geode::TextInput::create(halfWidth, "Project name");
     m_modIdInput = geode::TextInput::create(halfWidth, "example.my-fan-game");
-    m_developerInput = geode::TextInput::create(winSize.width * 0.84f, "Developer");
+    m_developerInput = geode::TextInput::create(m_contentWidth * 0.84f, "Developer");
     m_mapNameInput = geode::TextInput::create(halfWidth, "Map name");
     m_pageCountInput = geode::TextInput::create(halfWidth, "Page count");
     if (!m_nameInput || !m_modIdInput || !m_developerInput ||
@@ -227,37 +242,37 @@ bool LevelStudio::init() {
         m_mapNameInput,
         m_pageCountInput,
     }) {
-        input->setFontScale(0.68f);
-        input->setPlaceholderScale(0.68f);
+        input->setFontScale(0.60f);
+        input->setPlaceholderScale(0.60f);
     }
 
-    m_nameInput->setPosition({winSize.width * 0.27f, winSize.height - 76.f * uiScale});
-    m_modIdInput->setPosition({winSize.width * 0.73f, winSize.height - 76.f * uiScale});
-    m_developerInput->setPosition({winSize.width / 2.f, winSize.height - 145.f * uiScale});
-    m_mapNameInput->setPosition({winSize.width * 0.27f, winSize.height - 214.f * uiScale});
-    m_pageCountInput->setPosition({winSize.width * 0.73f, winSize.height - 214.f * uiScale});
-    this->addChild(m_nameInput);
-    this->addChild(m_modIdInput);
-    this->addChild(m_developerInput);
-    this->addChild(m_mapNameInput);
-    this->addChild(m_pageCountInput);
+    m_nameInput->setPosition({m_contentWidth * 0.25f, m_contentHeight - 42.f * uiScale});
+    m_modIdInput->setPosition({m_contentWidth * 0.75f, m_contentHeight - 42.f * uiScale});
+    m_developerInput->setPosition({m_contentWidth / 2.f, m_contentHeight - 96.f * uiScale});
+    m_mapNameInput->setPosition({m_contentWidth * 0.25f, m_contentHeight - 150.f * uiScale});
+    m_pageCountInput->setPosition({m_contentWidth * 0.75f, m_contentHeight - 150.f * uiScale});
+    m_scrollLayer->m_contentLayer->addChild(m_nameInput);
+    m_scrollLayer->m_contentLayer->addChild(m_modIdInput);
+    m_scrollLayer->m_contentLayer->addChild(m_developerInput);
+    m_scrollLayer->m_contentLayer->addChild(m_mapNameInput);
+    m_scrollLayer->m_contentLayer->addChild(m_pageCountInput);
 
     auto section = cocos2d::CCLabelBMFont::create(
-        "Levels: difficulty / stars / page",
+        "Project and levels - scroll to edit",
         "bigFont.fnt"
     );
     if (section) {
-        section->setScale(0.3f * uiScale);
+        section->setScale(0.27f * uiScale);
         section->setAnchorPoint({0.f, 0.5f});
-        section->setPosition({42.f, winSize.height - 305.f * uiScale});
-        this->addChild(section);
+        section->setPosition({12.f, m_contentHeight - 286.f * uiScale});
+        m_scrollLayer->m_contentLayer->addChild(section);
     }
 
     m_statusLabel = cocos2d::CCLabelBMFont::create("", "bigFont.fnt");
     if (m_statusLabel) {
-        m_statusLabel->setScale(0.24f * uiScale);
+        m_statusLabel->setScale(0.20f * uiScale);
         m_statusLabel->setAnchorPoint({0.f, 0.5f});
-        m_statusLabel->setPosition({42.f, 66.f * uiScale});
+        m_statusLabel->setPosition({36.f, 38.f * uiScale});
         this->addChild(m_statusLabel);
     }
 
@@ -281,24 +296,23 @@ void LevelStudio::buildActionButtons() {
     m_actionMenu = cocos2d::CCMenu::create();
     if (!m_actionMenu) return;
 
-    auto const winSize = CCDirector::sharedDirector()->getWinSize();
-    auto const uiScale = std::clamp(winSize.height / 576.f, 1.f, 1.65f);
     m_actionMenu->setPosition({0.f, 0.f});
+    m_scrollLayer->m_contentLayer->addChild(m_actionMenu);
 
-    auto addButton = [&](std::string const& text, int tag, float x) {
-        auto item = makeActionItem(text, this, menu_selector(LevelStudio::onButton), 0.27f);
+    auto addButton = [&](std::string const& text, int tag, float x, float y) {
+        auto item = makeActionItem(text, this, menu_selector(LevelStudio::onButton), 0.24f * m_uiScale);
         if (!item) return;
         item->setTag(tag);
-        item->setPosition({winSize.width * x, winSize.height - 276.f * uiScale});
+        item->setPosition({m_contentWidth * x, y});
         m_actionMenu->addChild(item);
     };
 
-    addButton("Icon PNG", PICK_ICON_TAG, 0.10f);
-    addButton("Logo PNG", PICK_LOGO_TAG, 0.30f);
-    addButton("Import levels", IMPORT_LEVELS_TAG, 0.50f);
-    addButton(m_project.worldLevels ? "World Levels" : "Main Levels", MODE_TAG, 0.70f);
-    addButton("Preview", PREVIEW_TAG, 0.90f);
-    this->addChild(m_actionMenu);
+    addButton("Icon PNG", PICK_ICON_TAG, 0.17f, m_contentHeight - 202.f * m_uiScale);
+    addButton("Logo PNG", PICK_LOGO_TAG, 0.50f, m_contentHeight - 202.f * m_uiScale);
+    addButton("Import levels", IMPORT_LEVELS_TAG, 0.83f, m_contentHeight - 202.f * m_uiScale);
+    addButton(m_project.worldLevels ? "World Levels" : "Main Levels", MODE_TAG, 0.30f,
+        m_contentHeight - 246.f * m_uiScale);
+    addButton("Preview", PREVIEW_TAG, 0.70f, m_contentHeight - 246.f * m_uiScale);
 }
 
 asp::fs::Path LevelStudio::projectDirectory() const {
@@ -831,21 +845,23 @@ void LevelStudio::setStatus(std::string const& message) {
 }
 
 void LevelStudio::buildLevelRows() {
-    if (m_levelMenu) m_levelMenu->removeFromParentAndCleanup(true);
+    if (m_levelRows) m_levelRows->removeFromParentAndCleanup(true);
+    m_levelRows = cocos2d::CCNode::create();
+    if (!m_levelRows) return;
+    m_scrollLayer->m_contentLayer->addChild(m_levelRows);
+
     m_levelMenu = cocos2d::CCMenu::create();
     if (!m_levelMenu) return;
 
-    auto const winSize = CCDirector::sharedDirector()->getWinSize();
-    auto const uiScale = std::clamp(winSize.height / 576.f, 1.f, 1.65f);
     m_levelMenu->setPosition({0.f, 0.f});
-    this->addChild(m_levelMenu);
+    m_levelRows->addChild(m_levelMenu);
 
     auto const begin = m_listPage * LEVELS_PER_PAGE;
     auto const end = std::min(begin + LEVELS_PER_PAGE, m_project.levels.size());
     for (auto index = begin; index < end; ++index) {
         auto const row = index - begin;
-        auto const y = winSize.height - 355.f * uiScale -
-            static_cast<float>(row) * 31.f * uiScale;
+        auto const y = m_contentHeight - 330.f * m_uiScale -
+            static_cast<float>(row) * 30.f * m_uiScale;
         auto name = cocos2d::CCLabelBMFont::create(
             safeDisplayName(m_project.levels[index].name).c_str(),
             "bigFont.fnt"
@@ -854,65 +870,66 @@ void LevelStudio::buildLevelRows() {
             m_project.levels[index].difficulty,
             this,
             menu_selector(LevelStudio::onButton),
-            0.25f
+            0.21f * m_uiScale
         );
         auto stars = makeItem(
             std::to_string(m_project.levels[index].stars) + " star",
             this,
             menu_selector(LevelStudio::onButton),
-            0.25f
+            0.21f * m_uiScale
         );
         auto page = makeItem(
             "P" + std::to_string(m_project.levels[index].page),
             this,
             menu_selector(LevelStudio::onButton),
-            0.25f
+            0.21f * m_uiScale
         );
         if (name) {
-            name->setScale(0.27f * uiScale);
-            name->setPosition({winSize.width * 0.18f, y});
-            this->addChild(name);
+            name->setScale(0.24f * m_uiScale);
+            name->setPosition({m_contentWidth * 0.17f, y});
+            m_levelRows->addChild(name);
         }
         if (difficulty) {
-            difficulty->setPosition({winSize.width * 0.57f, y});
+            difficulty->setPosition({m_contentWidth * 0.57f, y});
             difficulty->setTag(LEVEL_TAG_BASE + static_cast<int>(index * 3));
             m_levelMenu->addChild(difficulty);
         }
         if (stars) {
-            stars->setPosition({winSize.width * 0.78f, y});
+            stars->setPosition({m_contentWidth * 0.78f, y});
             stars->setTag(LEVEL_TAG_BASE + static_cast<int>(index * 3 + 1));
             m_levelMenu->addChild(stars);
         }
         if (page) {
-            page->setPosition({winSize.width * 0.93f, y});
+            page->setPosition({m_contentWidth * 0.93f, y});
             page->setTag(LEVEL_TAG_BASE + static_cast<int>(index * 3 + 2));
             m_levelMenu->addChild(page);
         }
     }
 
-    auto previous = makeItem("< Levels", this, menu_selector(LevelStudio::onButton));
+    auto const footerY = 44.f * m_uiScale;
+    auto previous = makeItem("< Levels", this, menu_selector(LevelStudio::onButton), 0.21f * m_uiScale);
     if (previous && m_listPage > 0) {
         previous->setTag(PREVIOUS_TAG);
-        previous->setPosition({winSize.width * 0.20f, 30.f * uiScale});
+        previous->setPosition({m_contentWidth * 0.15f, footerY});
         m_levelMenu->addChild(previous);
     }
-    auto next = makeItem("Levels >", this, menu_selector(LevelStudio::onButton));
+    auto next = makeItem("Levels >", this, menu_selector(LevelStudio::onButton), 0.21f * m_uiScale);
     if (next && end < m_project.levels.size()) {
         next->setTag(NEXT_TAG);
-        next->setPosition({winSize.width * 0.42f, 30.f * uiScale});
+        next->setPosition({m_contentWidth * 0.36f, footerY});
         m_levelMenu->addChild(next);
     }
 
-    auto save = makeActionItem("Save", this, menu_selector(LevelStudio::onButton), 0.40f);
+    auto save = makeActionItem("Save", this, menu_selector(LevelStudio::onButton), 0.34f * m_uiScale);
     if (save) {
         save->setTag(SAVE_TAG);
-        save->setPosition({winSize.width * 0.67f, 30.f * uiScale});
+        save->setPosition({m_contentWidth * 0.67f, footerY});
         m_levelMenu->addChild(save);
     }
-    auto exportItem = makeActionItem("Export", this, menu_selector(LevelStudio::onButton), 0.40f);
+    auto exportItem = makeActionItem("Export", this, menu_selector(LevelStudio::onButton), 0.34f * m_uiScale);
     if (exportItem) {
         exportItem->setTag(EXPORT_TAG);
-        exportItem->setPosition({winSize.width * 0.87f, 30.f * uiScale});
+        exportItem->setPosition({m_contentWidth * 0.87f, footerY});
         m_levelMenu->addChild(exportItem);
     }
 }
