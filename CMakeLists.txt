@@ -4,7 +4,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
-project(FanCodAPI VERSION 0.4.6 LANGUAGES CXX)
+project(FanCodAPI VERSION 0.1.0 LANGUAGES CXX)
 
 add_library(fancod_gdlvl_core STATIC src/gdlvl.cpp)
 target_include_directories(fancod_gdlvl_core PUBLIC include)
@@ -32,7 +32,4 @@ if(FANCOD_BUILD_TESTS)
     target_link_libraries(gdlvl_test PRIVATE fancod_gdlvl_core)
     add_test(NAME gdlvl_test COMMAND gdlvl_test)
 
-    add_executable(gdps_url_test tests/gdps_url_test.cpp src/gdps_url.cpp)
-    target_include_directories(gdps_url_test PRIVATE include)
-    add_test(NAME gdps_url_test COMMAND gdps_url_test)
 endif()

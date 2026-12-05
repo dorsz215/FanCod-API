@@ -8,14 +8,7 @@
   },
   "id": "dorsz215.fancod-api",
   "name": "FanCod API",
-  "version": "0.4.6",
+  "version": "0.1.0",
   "developer": "dorsz215",
-  "description": "A Geode toolkit for building Geometry Dash fan-game experiences.",
-  "settings": {
-    "fancod-api-credit": {
-      "type": "info",
-      "name": "Built with FanCod API",
-      "description": "This project is powered by FanCod API and FanCod Studio."
-    }
-  }
+  "description": "C++ parser and Geode adapter for Geometry Dash .gdlvl levels."
 }
