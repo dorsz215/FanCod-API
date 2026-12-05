@@ -5,6 +5,8 @@
 #include <Geode/utils/file.hpp>
 
 #include <exception>
+#include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -21,11 +23,26 @@ std::string decodeBase64Gzip(std::string_view encoded) {
         throw std::runtime_error("invalid base64url data");
     }
 
-    auto payload = cocos2d::ZipUtils::decompressString(binary.unwrap(), false, 0);
-    if (payload.empty()) {
-        throw std::runtime_error("gzip decompression returned an empty payload");
+    auto compressed = binary.unwrap();
+    if (compressed.size() > std::numeric_limits<unsigned int>::max()) {
+        throw std::runtime_error("compressed level payload is too large");
     }
-    return payload;
+
+    unsigned char* output = nullptr;
+    auto const outputSize = cocos2d::ZipUtils::ccInflateMemory(
+        reinterpret_cast<unsigned char*>(compressed.data()),
+        static_cast<unsigned int>(compressed.size()),
+        &output
+    );
+    std::unique_ptr<unsigned char[]> decompressed(output);
+    if (outputSize <= 0 || !decompressed) {
+        throw std::runtime_error("gzip decompression failed");
+    }
+
+    return std::string(
+        reinterpret_cast<char const*>(decompressed.get()),
+        static_cast<std::size_t>(outputSize)
+    );
 }
 
 } // namespace
