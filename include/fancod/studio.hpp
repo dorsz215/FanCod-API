@@ -22,7 +22,7 @@ struct ProjectLevel {
 struct StudioProject {
     std::string name = "My Fan Game";
     std::string modId = "example.my-fan-game";
-    std::string developer;
+    std::string developer = "Your Name";
     std::string mapName = "Main Levels";
     unsigned pageCount = 1;
     std::string iconFile;

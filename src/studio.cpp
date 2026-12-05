@@ -12,6 +12,7 @@
 #include <string>
 #include <system_error>
 #include <type_traits>
+#include <unordered_set>
 #include <utility>
 
 using namespace geode::prelude;
@@ -287,9 +288,18 @@ bool LevelStudio::loadProject() {
         this->setStatus("Saved map page count must be between 1 and 99.");
         return false;
     }
+    if ((!icon.unwrap().empty() && icon.unwrap() != "assets/icon.png") ||
+        (!logo.unwrap().empty() && logo.unwrap() != "assets/logo.png")) {
+        this->setStatus("Saved image paths must refer to the project's selected PNG assets.");
+        return false;
+    }
     auto levelArray = levels.unwrap().asArray();
     if (!levelArray) {
         this->setStatus("Studio levels must be stored as a JSON array.");
+        return false;
+    }
+    if (levelArray.unwrap().size() > 500) {
+        this->setStatus("Studio supports at most 500 levels per project.");
         return false;
     }
 
@@ -302,6 +312,7 @@ bool LevelStudio::loadProject() {
     m_project.logoFile = logo.unwrap();
     m_project.levels.clear();
 
+    std::unordered_set<std::string> seenFiles;
     for (auto const& item : levelArray.unwrap()) {
         auto fileName = item.get<std::string>("file");
         auto levelName = item.get<std::string>("name");
@@ -316,8 +327,10 @@ bool LevelStudio::loadProject() {
         if (nativeName.filename().string() != fileName.unwrap() ||
             nativeName.extension() != ".gdlvl" ||
             page.unwrap() < 1 || page.unwrap() > m_project.pageCount ||
-            stars.unwrap() > 10) {
-            this->setStatus("A saved level entry has an invalid filename, page, or star count.");
+            stars.unwrap() > 10 ||
+            std::find(DIFFICULTIES.begin(), DIFFICULTIES.end(), difficulty.unwrap()) == DIFFICULTIES.end() ||
+            !seenFiles.insert(fileName.unwrap()).second) {
+            this->setStatus("A saved level entry has invalid metadata.");
             return false;
         }
         m_project.levels.push_back({
@@ -431,7 +444,8 @@ void LevelStudio::importLevels() {
                     break;
                 }
 
-                auto const fileName = std::filesystem::path(source.string()).filename().string();
+                auto const sourcePath = std::filesystem::path(source.string());
+                auto const fileName = sourcePath.stem().string() + ".gdlvl";
                 auto const target = levelsDirectory / fileName;
                 auto bytes = utils::file::readBinary(source);
                 if (!bytes) {
@@ -608,7 +622,8 @@ void LevelStudio::exportProject() {
         "# " + m_project.name +
         "\n\nFanCod Studio project bundle. `project.json` contains the map pages and "
         "level settings; `.gdlvl` files are in `levels/`. The PNG icon and logo are "
-        "included at the archive root. Build an installable `.geode` mod with the "
+        "included in `assets/`; the icon is also `logo.png` for Geode metadata. "
+        "Build an installable `.geode` mod with the "
         "FanCod API source and Geode SDK 6.1.0; this archive is project data, not a "
         "compiled mod package.\n"
     );
@@ -622,7 +637,12 @@ void LevelStudio::exportProject() {
         this->setStatus("Could not read icon PNG: " + errorText(iconBytes.unwrapErr()));
         return;
     }
-    result = archive.unwrap().add("icon.png", iconBytes.unwrap());
+    result = archive.unwrap().add("logo.png", iconBytes.unwrap());
+    if (!result) {
+        this->setStatus("Could not add Geode icon PNG to archive: " + errorText(result.unwrapErr()));
+        return;
+    }
+    result = archive.unwrap().add("assets/icon.png", iconBytes.unwrap());
     if (!result) {
         this->setStatus("Could not add icon PNG to archive: " + errorText(result.unwrapErr()));
         return;
@@ -634,7 +654,7 @@ void LevelStudio::exportProject() {
             this->setStatus("Could not read logo PNG: " + errorText(logoBytes.unwrapErr()));
             return;
         }
-        result = archive.unwrap().add("logo.png", logoBytes.unwrap());
+        result = archive.unwrap().add("assets/logo.png", logoBytes.unwrap());
         if (!result) {
             this->setStatus("Could not add logo PNG to archive: " + errorText(result.unwrapErr()));
             return;
