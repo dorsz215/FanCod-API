@@ -211,9 +211,9 @@ bool LevelStudio::init() {
     if (!m_scrollLayer) return false;
     m_scrollLayer->setStealingTouches(false);
     m_scrollLayer->setContentLayerSize({m_contentWidth, m_contentHeight});
-    m_scrollLayer->scrollToFromTop(130.f * uiScale);
+    m_scrollLayer->scrollToFromTop(220.f * uiScale);
     m_scrollLayer->m_contentLayer->setPositionX(
-        m_scrollLayer->m_contentLayer->getPositionX() + m_contentWidth * 0.35f
+        m_scrollLayer->m_contentLayer->getPositionX() + m_contentWidth * 0.60f
     );
     this->addChild(m_scrollLayer);
 
