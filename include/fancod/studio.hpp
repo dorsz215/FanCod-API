@@ -46,6 +46,7 @@ private:
     void pickImage(bool icon);
     void exportProject();
     void setStatus(std::string const& message);
+    void buildActionButtons();
     void buildLevelRows();
     asp::fs::Path projectDirectory() const;
 
