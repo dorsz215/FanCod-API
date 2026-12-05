@@ -7,3 +7,4 @@
 #include "fancod/level_catalog.hpp"
 #include "fancod/level_menu.hpp"
 #include "fancod/profile_store.hpp"
+#include "fancod/studio.hpp"
