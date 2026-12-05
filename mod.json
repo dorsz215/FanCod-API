@@ -1,0 +1,14 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091",
+    "mac": "2.2091",
+    "ios": "2.2091"
+  },
+  "id": "dorsz215.fancod-api",
+  "name": "FanCod API",
+  "version": "0.4.6",
+  "developer": "dorsz215",
+  "description": "C++ parser and Geode adapter for Geometry Dash .gdlvl levels."
+}
