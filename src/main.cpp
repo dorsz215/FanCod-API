@@ -36,8 +36,8 @@ class $modify(FanCodMenuHook, MenuLayer) {
         );
         if (!browser || !studio) return true;
         auto const winSize = CCDirector::sharedDirector()->getWinSize();
-        browser->setPosition({winSize.width * 0.14f, winSize.height * 0.20f});
-        studio->setPosition({winSize.width * 0.86f, winSize.height * 0.20f});
+        browser->setPosition({winSize.width * 0.24f, winSize.height * 0.32f});
+        studio->setPosition({winSize.width * 0.76f, winSize.height * 0.32f});
         menu->addChild(browser);
         menu->addChild(studio);
         menu->setPosition({0.f, 0.f});

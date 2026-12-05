@@ -5,6 +5,7 @@
 #include <Geode/Result.hpp>
 #include <asp/fs/Path.hpp>
 
+#include <string>
 #include <vector>
 
 namespace fancod::runtime {
@@ -12,6 +13,9 @@ namespace fancod::runtime {
 struct LevelEntry {
     asp::fs::Path path;
     gdlvl::Level level;
+    std::string difficulty = "Normal";
+    unsigned stars = 1;
+    unsigned page = 1;
 };
 
 class LevelCatalog {

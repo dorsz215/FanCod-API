@@ -9,7 +9,7 @@ A Geode toolkit for building Geometry Dash fan-game experiences. The mod include
 - **Custom icons:** register named icon definitions with `runtime::IconRegistry` and load their sprites for a fan-game UI.
 - **Separate save profiles:** `runtime::ProfileStore::open("my-game")` stores JSON in a profile-specific folder under this mod's Geode save directory.
 - **Themed level menu:** open `runtime::LevelMenu::scene(theme)` with a custom background and accent color.
-- **FanCod Studio:** edit project name, Geode mod ID, developer, map name, and page count; import local `.gdlvl` files; cycle each level's difficulty, stars, and page; select icon/logo PNGs; choose a Main Levels list or World Levels grid; and export a `.zip` project bundle.
+- **FanCod Studio:** edit project name, Geode mod ID, developer, map name, and page count; import local `.gdlvl` files; cycle each level's difficulty, stars, and page; select icon/logo PNGs; choose a Main Levels list or World Levels grid; preview the current level menu in-game; and export a buildable Geode source project.
 - **Build packaging:** the GitHub Actions workflow runs parser tests and builds `.geode` packages for Geode's supported desktop and mobile targets.
 
 The public headers are available through `#include <fancod/fancod.hpp>`. A few examples:
@@ -36,9 +36,13 @@ auto scene = fancod::runtime::LevelMenu::scene(theme);
 
 ## Using the mod
 
-The Geometry Dash main menu has separate **Levels** and **Studio** buttons. Studio saves its working project under this mod's save directory in `studio/current/`; imported levels and images are copied into that project so the source files can be moved safely afterward. Selecting a logo PNG replaces the main-menu logo while this mod is active. The Levels browser uses Studio-imported levels and displays that same set as either a standard list or a World-style grid; it does not fetch Geometry Dash World's online levels. The mod's Geode settings also show a **Built with FanCod API** credit.
+The Geometry Dash main menu has separate **Levels** and **Studio** buttons. Studio saves its working project under this mod's save directory in `studio/current/`; imported levels and images are copied into that project so the source files can be moved safely afterward. Selecting a logo PNG replaces the main-menu logo while this mod is active. The Levels browser uses Studio-imported levels and displays that same set as either a standard list or a World-style grid; it does not fetch Geometry Dash World's online levels. Studio's **Preview** button opens that configured list/grid in-game.
 
-The **Export** button writes `exports/<mod-id>.zip` under the mod save directory. The archive contains a Geode `mod.json` with the FanCod API credit setting, project metadata, map/page and level difficulty/star assignments, the selected icon/logo, and all imported `.gdlvl` files. This is a **project-data bundle**, not an installable `.geode` mod; compile a playable mod with the Geode SDK and FanCod API source.
+The **Export** button writes `exports/<mod-id>.zip` under the mod save directory. The archive contains the Geode project source, level runtime, project metadata, map/page and level difficulty/star assignments, the selected icon/logo, and all imported `.gdlvl` files. It is buildable with the Geode SDK, but is source rather than a precompiled `.geode` package; compiling it requires a Geode SDK checkout.
+
+The generated project includes a **Built with FanCod API** settings credit and stores its FanCod profile under its own Geode mod save directory, separate from the API mod. Its custom level menu only displays the configured project pages; it does not add Daily, Weekly, Event, or Hyped tabs. The original Geometry Dash menus remain because the output is a Geode mod, not a standalone game.
+
+The generated mod also includes an optional **GDPS address** setting. When blank, it does not register a custom server. When set to a valid `http://` or `https://` base URL, it uses the open-source [Server API](https://github.com/AlphiiGD/server-api) dependency to route Geometry Dash's native online requests to that server. This includes requests initiated by original Geometry Dash menus. Use only a GDPS you trust; server capabilities depend on its implementation.
 
 ## Using the example level browser
 

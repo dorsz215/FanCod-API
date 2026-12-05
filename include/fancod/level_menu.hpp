@@ -31,7 +31,9 @@ private:
     std::string m_loadError;
     std::string m_mapName;
     bool m_worldMode = false;
+    unsigned m_pageCount = 1;
     cocos2d::CCMenu* m_entriesMenu = nullptr;
+    std::size_t m_mapPage = 0;
     std::size_t m_page = 0;
 };
 
