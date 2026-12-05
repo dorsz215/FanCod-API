@@ -15,7 +15,7 @@ using namespace geode::prelude;
 namespace fancod::runtime {
 namespace {
 
-constexpr std::size_t PAGE_SIZE = 8;
+constexpr std::size_t LEVELS_PER_PAGE = 8;
 constexpr int BACK_TAG = -1;
 constexpr int PREVIOUS_TAG = -2;
 constexpr int NEXT_TAG = -3;
@@ -30,7 +30,7 @@ cocos2d::CCMenuItemLabel* makeItem(
     if (!label) return nullptr;
     label->setColor(color);
     label->setScale(0.45f);
-    return cocos2d::CCMenuItemLabel::create(label, target, callback);
+    return CCMenuItemSpriteExtra::create(label, target, callback);
 }
 
 } // namespace
@@ -109,8 +109,8 @@ void LevelMenu::buildPage() {
         return;
     }
 
-    const auto begin = m_page * PAGE_SIZE;
-    const auto end = std::min(begin + PAGE_SIZE, m_levels.size());
+    const auto begin = m_page * LEVELS_PER_PAGE;
+    const auto end = std::min(begin + LEVELS_PER_PAGE, m_levels.size());
     for (auto index = begin; index < end; ++index) {
         auto item = makeItem(
             m_levels[index].level.name,
@@ -155,7 +155,7 @@ void LevelMenu::onItem(cocos2d::CCObject* sender) {
         return;
     }
     if (tag == NEXT_TAG) {
-        if ((m_page + 1) * PAGE_SIZE < m_levels.size()) ++m_page;
+        if ((m_page + 1) * LEVELS_PER_PAGE < m_levels.size()) ++m_page;
         this->buildPage();
         return;
     }

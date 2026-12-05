@@ -13,7 +13,7 @@ class $modify(FanCodMenuHook, MenuLayer) {
         if (!label) return true;
         label->setScale(0.5f);
 
-        auto item = CCMenuItemLabel::create(
+        auto item = CCMenuItemSpriteExtra::create(
             label,
             this,
             menu_selector(FanCodMenuHook::onOpenFanCod)
